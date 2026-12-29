@@ -40,7 +40,7 @@ from utils.landmark_detector import LandmarksDetector, detectors
 
 def deterministic(rank):
     torch.manual_seed(rank)
-    torch.cuda.manual_seed(rank)
+    # torch.cuda.manual_seed(rank)
     np.random.seed(rank)
     random.seed(rank)
 
@@ -87,16 +87,16 @@ def to_batch(path):
     image = imread(src)[:, :, :3]
     image = image / 255.
     image = cv2.resize(image, (224, 224)).transpose(2, 0, 1)
-    image = torch.tensor(image).cuda()[None]
+    image = torch.tensor(image)[None]
 
     arcface = np.load(path)
-    arcface = torch.tensor(arcface).cuda()[None]
+    arcface = torch.tensor(arcface)[None]
 
     return image, arcface
 
 
 def load_checkpoint(args, mica):
-    checkpoint = torch.load(args.m)
+    checkpoint = torch.load(args.m, map_location='cpu', weights_only=False)
     if 'arcface' in checkpoint:
         mica.arcface.load_state_dict(checkpoint['arcface'])
     if 'flameModel' in checkpoint:
@@ -104,7 +104,7 @@ def load_checkpoint(args, mica):
 
 
 def main(cfg, args):
-    device = 'cuda:0'
+    device = 'cpu'
     cfg.model.testing = True
     mica = util.find_model_using_name(model_dir='micalib.models', model_name=cfg.model.name)(cfg, device)
     load_checkpoint(args, mica)
